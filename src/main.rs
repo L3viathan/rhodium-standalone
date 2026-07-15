@@ -1,9 +1,9 @@
-use std::io::prelude::*;
-use std::fs::File;
+use image::{AnimationDecoder, ImageFormat, ImageReader};
+use image_hasher::{HashAlg, HasherConfig};
 use std::env;
+use std::fs::File;
 use std::io::Cursor;
-use image::{ImageReader};
-use image_hasher::{HasherConfig, HashAlg};
+use std::io::prelude::*;
 
 const HEX: &[u8; 16] = b"0123456789abcdef";
 
@@ -14,6 +14,14 @@ fn main() {
 
     let mut buffer = Vec::new();
     f.read_to_end(&mut buffer).unwrap();
+
+    let format = image::guess_format(&buffer).unwrap();
+
+    if format == ImageFormat::Gif {
+        let decoder = image::codecs::gif::GifDecoder::new(Cursor::new(buffer)).unwrap();
+        let first_frame = decoder.into_frames().next().unwrap().unwrap();
+        buffer = first_frame.into_buffer().to_vec();
+    }
 
     let image = ImageReader::new(Cursor::new(buffer))
         .with_guessed_format()
